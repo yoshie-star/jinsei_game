@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>人生ゲーム ～ドラゴン来襲・異世界転移スペシャル～</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Noto Sans JP', sans-serif;
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+  min-height: 100vh;
+  color: #fff;
+  overflow-x: hidden;
+}
+
+/* ─── SCREENS ─── */
+.screen { display: none; }
+.screen.active { display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+
+/* ─── TITLE ─── */
+#screen-title {
+  justify-content: center;
+  text-align: center;
+  padding: 40px 20px;
+  position: relative;
+  overflow: hidden;
+}
+.title-main {
+  font-size: clamp(3rem, 10vw, 6rem);
+  font-weight: 900;
+  background: linear-gradient(135deg, #f1c40f, #e74c3c, #9b59b6);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 1.1;
+  margin-bottom: 12px;
+}
+.title-sub {
+  font-size: clamp(0.8rem, 2.5vw, 1.05rem);
+  color: rgba(255,255,255,0.65);
+  margin-bottom: 50px;
+  letter-spacing: 0.06em;
+}
+.float-emoji {
+  position: absolute;
+  font-size: 2.8rem;
+  animation: floatY 3s ease-in-out infinite;
+  opacity: 0.25;
+  pointer-events: none;
+}
+@keyframes floatY {
+  0%,100% { transform: translateY(0) rotate(0deg); }
+  50%      { transform: translateY(-22px) rotate(12deg); }
+}
+.btn-start {
+  background: linear-gradient(135deg, #e74c3c, #c0392b);
+  color: #fff;
+  border: none;
+  padding: 18px 64px;
+  font-size: 1.35rem;
+  font-family: inherit;
+  font-weight: 700;
+  border-radius: 50px;
+  cursor: pointer;
+  box-shadow: 0 8px 32px rgba(231,76,60,0.5);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.btn-start:hover { transform: translateY(-3px); box-shadow: 0 12px 40px rgba(231,76,60,0.65); }
+.btn-start:active { transform: translateY(0); }
+
+/* ─── PLAYER COUNT ─── */
+#screen-player-count { justify-content: center; text-align: center; padding: 40px 20px; }
+.section-title { font-size: 1.8rem; font-weight: 900; margin-bottom: 10px; }
+.section-sub { color: rgba(255,255,255,0.55); margin-bottom: 36px; font-size: 0.9rem; }
+.count-buttons { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
+.btn-count {
+  width: 100px; height: 100px;
+  border-radius: 20px;
+  border: 3px solid rgba(255,255,255,0.2);
+  background: rgba(255,255,255,0.07);
+  color: #fff;
+  font-size: 2.6rem;
+  font-weight: 900;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+}
+.btn-count .lbl { font-size: 0.68rem; font-weight: 400; opacity: 0.65; }
+.btn-count:hover { background: rgba(255,255,255,0.16); border-color: rgba(255,255,255,0.5); transform: scale(1.07); }
+
+/* ─── CHAR SELECT ─── */
+#screen-char-select { padding: 28px 20px; min-height: 100vh; }
+.char-select-header { text-align: center; margin-bottom: 24px; width: 100%; }
+.player-turn-badge {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 9px 22px; border-radius: 30px;
+  font-weight: 700; font-size: 1rem; margin-bottom: 8px;
+}
+.char-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+  gap: 14px;
+  max-width: 900px; width: 100%;
+}
+.char-card {
+  background: rgba(255,255,255,0.07);
+  border: 2px solid rgba(255,255,255,0.14);
+  border-radius: 16px;
+  padding: 18px 14px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+}
+.char-card:hover:not(.taken) {
+  background: rgba(255,255,255,0.15);
+  border-color: rgba(255,255,255,0.4);
+  transform: translateY(-4px);
+  box-shadow: 0 12px 30px rgba(0,0,0,0.3);
+}
+.char-card.taken { opacity: 0.38; cursor: not-allowed; filter: grayscale(1); }
+.char-card .cemoji  { font-size: 2.8rem; margin-bottom: 7px; }
+.char-card .cname   { font-size: 0.88rem; font-weight: 700; margin-bottom: 3px; }
+.char-card .ctitle  { font-size: 0.68rem; color: rgba(255,255,255,0.55); margin-bottom: 7px; }
+.char-card .csalary { font-size: 0.75rem; color: #2ecc71; font-weight: 700; margin-bottom: 5px; }
+.char-card .ctrait  { font-size: 0.62rem; color: rgba(255,255,255,0.5); line-height: 1.45; }
+.taken-badge {
+  position: absolute; top: 7px; right: 7px;
+  background: #e74c3c; color: #fff;
+  font-size: 0.58rem; font-weight: 700;
+  padding: 2px 7px; border-radius: 10px;
+}
+
+/* ─── BOARD SCREEN ─── */
+#screen-board {
+  flex-direction: row;
+  align-items: flex-start;
+  padding: 14px;
+  gap: 14px;
+  min-height: 100vh;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.board-area { flex: 0 0 auto; }
+#board-wrap {
+  position: relative;
+  background: #f0e6d3;
+  border-radius: 14px;
+  border: 4px solid #c8a96e;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+  overflow: hidden;
+}
+.square {
+  position: absolute;
+  width: 58px; height: 58px;
+  border-radius: 7px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  border: 2px solid rgba(0,0,0,0.08);
+  overflow: hidden; padding: 1px;
+  transition: box-shadow 0.2s;
+}
+.sq-icon  { font-size: 1.3rem; line-height: 1; }
+.sq-label { font-size: 0.46rem; text-align: center; margin-top: 1px; color: rgba(0,0,0,0.72); font-weight: 600; max-width: 54px; }
+.sq-num   { font-size: 0.38rem; color: rgba(0,0,0,0.3); position: absolute; bottom: 1px; right: 2px; }
+.square.sq-pulse { animation: sqPulse 0.9s ease-in-out infinite alternate; }
+@keyframes sqPulse {
+  from { box-shadow: 0 0 0 3px #fff, 0 0 10px rgba(255,220,0,0.6); }
+  to   { box-shadow: 0 0 0 3px #fff, 0 0 24px rgba(255,220,0,1); }
+}
+/* square type colors */
+.sq-START      { background: linear-gradient(135deg,#e74c3c,#c0392b); color:#fff; }
+.sq-GOAL       { background: linear-gradient(135deg,#f1c40f,#d4ac0d); color:#333; border-color:#c8a96e; }
+.sq-PAYDAY     { background: linear-gradient(135deg,#2ecc71,#27ae60); color:#fff; }
+.sq-EVENT      { background: linear-gradient(135deg,#9b59b6,#7d3c98); color:#fff; }
+.sq-MARRIAGE   { background: linear-gradient(135deg,#ff6b9d,#e91e8c); color:#fff; }
+.sq-CHILDREN   { background: linear-gradient(135deg,#f39c12,#d35400); color:#fff; }
+.sq-JOB_CHANGE { background: linear-gradient(135deg,#3498db,#2980b9); color:#fff; }
+.sq-FORK       { background: linear-gradient(135deg,#1abc9c,#16a085); color:#fff; }
+.sq-LUCKY      { background: linear-gradient(135deg,#f1c40f,#f39c12); color:#333; }
+.sq-UNLUCKY    { background: linear-gradient(135deg,#c0392b,#96281b); color:#fff; }
+.sq-HOSPITAL   { background:#fff; color:#e74c3c; border:2px solid #e74c3c; }
+.sq-HOUSE      { background: linear-gradient(135deg,#8e44ad,#6c3483); color:#fff; }
+.sq-STOCKS     { background: linear-gradient(135deg,#27ae60,#1e8449); color:#fff; }
+.sq-TRAVEL     { background: linear-gradient(135deg,#16a085,#0e6655); color:#fff; }
+
+/* pieces */
+.piece {
+  position: absolute;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.9);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px;
+  z-index: 20;
+  transition: left 0.18s ease, top 0.18s ease;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.45);
+  pointer-events: none;
+}
+@keyframes pieceBounce { 0%,100%{transform:scale(1)} 50%{transform:scale(1.45)} }
+
+/* ─── SIDEBAR ─── */
+.sidebar {
+  width: 220px; flex: 0 0 220px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.player-panel {
+  background: rgba(255,255,255,0.07);
+  border: 2px solid rgba(255,255,255,0.1);
+  border-radius: 13px;
+  padding: 11px;
+  transition: border-color 0.3s, background 0.3s;
+}
+.player-panel.cur {
+  border-color: rgba(255,255,255,0.5);
+  background: rgba(255,255,255,0.13);
+  box-shadow: 0 0 18px rgba(255,255,255,0.08);
+}
+.p-header { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+.p-dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+.p-name  { font-size: 0.78rem; font-weight: 700; }
+.p-char  { font-size: 0.62rem; color: rgba(255,255,255,0.55); }
+.p-money { font-size: 0.88rem; font-weight: 700; color: #2ecc71; margin-bottom: 4px; }
+.p-money.fu { animation: flashUp 0.5s; }
+.p-money.fd { animation: flashDown 0.5s; }
+@keyframes flashUp   { 0%,100%{color:#2ecc71} 50%{color:#00ff88;text-shadow:0 0 10px #00ff88} }
+@keyframes flashDown { 0%,100%{color:#e74c3c} 50%{color:#ff5555;text-shadow:0 0 10px #ff5555} }
+.p-lp-row { display:flex; align-items:center; gap:5px; margin-bottom:5px; }
+.p-lp-lbl { font-size:0.58rem; color:rgba(255,255,255,0.55); white-space:nowrap; }
+.p-lp-bar { flex:1; height:5px; background:rgba(255,255,255,0.14); border-radius:3px; overflow:hidden; }
+.p-lp-fill { height:100%; background:linear-gradient(90deg,#e74c3c,#f39c12,#2ecc71); border-radius:3px; transition:width 0.5s ease; }
+.p-lp-val  { font-size:0.62rem; color:#f39c12; font-weight:700; white-space:nowrap; }
+.p-icons   { display:flex; flex-wrap:wrap; gap:3px; font-size:0.68rem; }
+.p-icon-tag { background:rgba(255,255,255,0.1); padding:1px 5px; border-radius:6px; font-size:0.58rem; }
+
+/* ─── ROULETTE ─── */
+.roulette-area {
+  padding: 13px;
+  background: rgba(255,255,255,0.07);
+  border: 2px solid rgba(255,255,255,0.1);
+  border-radius: 13px;
+  text-align: center;
+}
+.turn-banner {
+  font-size: 0.82rem; font-weight: 700;
+  margin-bottom: 11px; padding: 6px 12px;
+  border-radius: 20px; background: rgba(255,255,255,0.09);
+  min-height: 32px; display:flex; align-items:center; justify-content:center;
+}
+.roulette-wheel {
+  width: 96px; height: 96px;
+  border-radius: 50%;
+  margin: 0 auto 10px;
+  position: relative;
+  border: 4px solid rgba(255,255,255,0.3);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  overflow: hidden;
+}
+.rw-inner {
+  width: 100%; height: 100%;
+  background: conic-gradient(
+    #e74c3c 0deg 60deg,
+    #f39c12 60deg 120deg,
+    #f1c40f 120deg 180deg,
+    #2ecc71 180deg 240deg,
+    #3498db 240deg 300deg,
+    #9b59b6 300deg 360deg
+  );
+  border-radius: 50%;
+}
+.roulette-wheel.spinning .rw-inner { animation: rwFast 0.08s linear infinite; }
+.roulette-wheel.slowing .rw-inner  { animation: rwSlow 0.9s ease-out forwards; }
+@keyframes rwFast { to { transform: rotate(360deg); } }
+@keyframes rwSlow { to { transform: rotate(1080deg); } }
+.rw-center {
+  position: absolute; top:50%; left:50%;
+  transform: translate(-50%,-50%);
+  width: 34px; height: 34px;
+  background: rgba(255,255,255,0.95);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.25rem; font-weight: 900; color: #333;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  z-index: 5;
+}
+.rw-pointer {
+  position: absolute; top: -3px; left: 50%;
+  transform: translateX(-50%);
+  width: 0; height: 0;
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-top: 14px solid white;
+  z-index: 10;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+}
+.roulette-result {
+  font-size: 2rem; font-weight: 900;
+  height: 38px;
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 9px;
+}
+@keyframes numPop { from{transform:scale(0);opacity:0} to{transform:scale(1);opacity:1} }
+.result-num { animation: numPop 0.4s cubic-bezier(0.34,1.56,0.64,1); display:inline-block; }
+.btn-spin {
+  background: linear-gradient(135deg,#e74c3c,#c0392b);
+  color: #fff; border: none;
+  padding: 11px 22px;
+  font-size: 0.95rem; font-family: inherit; font-weight: 700;
+  border-radius: 28px; cursor: pointer;
+  box-shadow: 0 4px 16px rgba(231,76,60,0.4);
+  transition: transform 0.15s, opacity 0.15s; width: 100%;
+}
+.btn-spin:hover:not(:disabled) { transform: translateY(-2px); }
+.btn-spin:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+/* ─── MODALS ─── */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.76);
+  backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 100;
+}
+.modal-overlay.hidden { display: none; }
+.modal-card {
+  background: linear-gradient(160deg, #1e1e3f, #2d2d6b);
+  border: 2px solid rgba(255,255,255,0.18);
+  border-radius: 20px;
+  padding: 30px 26px;
+  max-width: 390px; width: 92%;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  animation: modalIn 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  text-align: center;
+}
+@keyframes modalIn { from{transform:scale(0.5) translateY(40px);opacity:0} to{transform:scale(1) translateY(0);opacity:1} }
+.modal-icon     { font-size: 2.8rem; margin-bottom: 10px; }
+.modal-title    { font-size: 1.25rem; font-weight: 900; margin-bottom: 7px; }
+.modal-subtitle { font-size: 0.7rem; color: rgba(255,255,255,0.45); margin-bottom: 10px; }
+.modal-text     { font-size: 0.88rem; line-height: 1.65; color: rgba(255,255,255,0.82); margin-bottom: 14px; }
+.modal-effect   { padding: 9px 14px; border-radius: 10px; font-size: 0.95rem; font-weight: 700; margin-bottom: 18px; }
+.modal-effect.good    { background:rgba(46,204,113,0.18); color:#2ecc71; border:1px solid rgba(46,204,113,0.35); }
+.modal-effect.bad     { background:rgba(231,76,60,0.18);  color:#e74c3c; border:1px solid rgba(231,76,60,0.35); }
+.modal-effect.neutral { background:rgba(255,255,255,0.09); color:#fff;   border:1px solid rgba(255,255,255,0.18); }
+.btn-ok {
+  background: linear-gradient(135deg,#3498db,#2980b9);
+  color: #fff; border: none;
+  padding: 11px 38px;
+  font-size: 0.95rem; font-family: inherit; font-weight: 700;
+  border-radius: 28px; cursor: pointer;
+  transition: transform 0.15s;
+}
+.btn-ok:hover { transform: translateY(-2px); }
+.fork-buttons { display: flex; flex-direction: column; gap: 11px; }
+.btn-fork {
+  background: rgba(255,255,255,0.07);
+  border: 2px solid rgba(255,255,255,0.18);
+  color: #fff;
+  padding: 13px 18px;
+  border-radius: 13px;
+  font-size: 0.92rem; font-family: inherit; font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s; text-align: left;
+}
+.btn-fork:hover { background:rgba(255,255,255,0.15); border-color:rgba(255,255,255,0.45); transform:translateX(4px); }
+.btn-fork .fdesc { font-size: 0.66rem; color: rgba(255,255,255,0.55); font-weight: 400; margin-top: 3px; }
+
+/* ─── RESULTS ─── */
+#screen-results { justify-content: center; text-align: center; padding: 40px 20px; min-height: 100vh; }
+.results-title {
+  font-size: 2.4rem; font-weight: 900; margin-bottom: 6px;
+  background: linear-gradient(135deg,#f1c40f,#e74c3c);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.results-sub { color: rgba(255,255,255,0.5); font-size: 0.82rem; margin-bottom: 28px; }
+.ranking-list { max-width: 480px; width: 100%; margin: 0 auto 28px; display: flex; flex-direction: column; gap: 11px; }
+.rank-item {
+  display: flex; align-items: center; gap: 13px;
+  padding: 14px 18px;
+  border-radius: 13px;
+  background: rgba(255,255,255,0.07);
+  border: 2px solid rgba(255,255,255,0.1);
+  text-align: left;
+  animation: rankIn 0.4s cubic-bezier(0.34,1.56,0.64,1) backwards;
+}
+.rank-item:nth-child(1) { border-color:#f1c40f; background:rgba(241,196,15,0.1); }
+.rank-item:nth-child(2) { border-color:#bdc3c7; background:rgba(189,195,199,0.07); }
+.rank-item:nth-child(3) { border-color:#cd7f32; background:rgba(205,127,50,0.07); }
+@keyframes rankIn { from{transform:translateX(-40px);opacity:0} to{transform:translateX(0);opacity:1} }
+.rank-medal   { font-size: 1.8rem; flex-shrink: 0; }
+.rank-pchip   { width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:14px; flex-shrink:0; }
+.rank-info    { flex: 1; }
+.rank-name    { font-size: 0.95rem; font-weight: 700; }
+.rank-char    { font-size: 0.66rem; color: rgba(255,255,255,0.55); }
+.rank-score   { text-align: right; }
+.rank-money   { font-size: 0.88rem; font-weight: 700; color: #2ecc71; }
+.rank-lp      { font-size: 0.66rem; color: #f39c12; }
+.btn-replay {
+  background: linear-gradient(135deg,#9b59b6,#7d3c98);
+  color: #fff; border: none;
+  padding: 15px 50px;
+  font-size: 1.05rem; font-family: inherit; font-weight: 700;
+  border-radius: 50px; cursor: pointer;
+  box-shadow: 0 6px 24px rgba(155,89,182,0.4);
+  transition: transform 0.15s;
+}
+.btn-replay:hover { transform: translateY(-3px); }
+
+/* ─── MOBILE ─── */
+@media (max-width: 900px) {
+  #screen-board { flex-direction: column; align-items: center; padding: 10px; gap: 10px; }
+  #board-wrap { transform: scale(0.56); transform-origin: top center; }
+  .board-margin { height: calc(440px * 0.56 + 10px); width: 100%; }
+  .sidebar { width: 100%; flex: none; flex-direction: row; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .player-panel { width: calc(50% - 4px); min-width: 140px; }
+  .roulette-area { width: 100%; max-width: 420px; }
+}
+@media (max-width: 480px) {
+  #board-wrap { transform: scale(0.42); transform-origin: top center; }
+  .board-margin { height: calc(440px * 0.42 + 10px); }
+  .char-grid { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══ TITLE ═══ -->
+<div id="screen-title" class="screen active">
+  <span class="float-emoji" style="top:8%;left:5%;animation-delay:0s">🎲</span>
+  <span class="float-emoji" style="top:15%;right:8%;animation-delay:0.5s">💰</span>
+  <span class="float-emoji" style="bottom:22%;left:9%;animation-delay:1s">🐉</span>
+  <span class="float-emoji" style="bottom:26%;right:6%;animation-delay:1.5s">🏆</span>
+  <span class="float-emoji" style="top:42%;left:3%;animation-delay:2s">✨</span>
+  <span class="float-emoji" style="top:52%;right:4%;animation-delay:0.8s">⚔️</span>
+  <div class="title-main">人生ゲーム</div>
+  <div class="title-sub">～ドラゴン来襲・異世界転移スペシャル～</div>
+  <button class="btn-start" onclick="showScreen('player-count')">ゲームスタート 🎮</button>
+</div>
+
+<!-- ═══ PLAYER COUNT ═══ -->
+<div id="screen-player-count" class="screen">
+  <div style="margin:auto;text-align:center;padding:40px 20px;">
+    <div class="section-title">👥 プレイヤー人数</div>
+    <div class="section-sub">何人で遊びますか？</div>
+    <div class="count-buttons">
+      <button class="btn-count" onclick="setPlayerCount(1)">1<span class="lbl">ひとり</span></button>
+      <button class="btn-count" onclick="setPlayerCount(2)">2<span class="lbl">ふたり</span></button>
+      <button class="btn-count" onclick="setPlayerCount(3)">3<span class="lbl">さんにん</span></button>
+      <button class="btn-count" onclick="setPlayerCount(4)">4<span class="lbl">よにん</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ CHAR SELECT ═══ -->
+<div id="screen-char-select" class="screen">
+  <div class="char-select-header">
+    <div id="char-banner" class="player-turn-badge"></div>
+    <div class="section-sub">キャラクターを選んでください</div>
+  </div>
+  <div class="char-grid" id="char-grid"></div>
+</div>
+
+<!-- ═══ BOARD ═══ -->
+<div id="screen-board" class="screen">
+  <div class="board-area">
+    <div id="board-wrap"></div>
+    <div class="board-margin" id="board-margin"></div>
+  </div>
+  <div class="sidebar" id="sidebar"></div>
+</div>
+
+<!-- ═══ RESULTS ═══ -->
+<div id="screen-results" class="screen">
+  <div style="margin:auto;width:100%;max-width:500px;padding:20px;">
+    <div class="results-title">🏁 結果発表！</div>
+    <div class="results-sub">お疲れ様でした。人生の旅はどうでしたか？</div>
+    <div id="ranking-list" class="ranking-list"></div>
+    <button class="btn-replay" onclick="resetAndTitle()">もう一度遊ぶ 🔄</button>
+  </div>
+</div>
+
+<!-- ═══ MODAL ═══ -->
+<div id="modal-overlay" class="modal-overlay hidden">
+  <div class="modal-card" id="modal-card"></div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════════════════════════
+
+const P_COLORS      = ['#e74c3c','#3498db','#2ecc71','#f39c12'];
+const P_COLOR_NAMES = ['レッド','ブルー','グリーン','イエロー'];
+const ROUL_COLORS   = ['#e74c3c','#f39c12','#f1c40f','#2ecc71','#3498db','#9b59b6'];
+
+const CHARACTERS = [
+  { id:0, name:'田中ケンジ',    title:'開業医',      emoji:'👨‍⚕️', salary:800000,
+    traitName:'白衣の特権',    traitDesc:'病院マスで給料+50%ボーナス',              traitKey:'doctor' },
+  { id:1, name:'鈴木アカリ',    title:'小学校教師',  emoji:'👩‍🏫', salary:380000,
+    traitName:'教育者の心',    traitDesc:'子どもマスでLP+20追加',                    traitKey:'teacher' },
+  { id:2, name:'ブレイブリュウ', title:'勇者',        emoji:'🧙‍♂️', salary:200000,
+    traitName:'冒険者の魂',    traitDesc:'ファンタジー系の良効果×1.5・悪影響÷2',    traitKey:'hero' },
+  { id:3, name:'ホシノユイ',    title:'宇宙飛行士',  emoji:'👩‍🚀', salary:600000,
+    traitName:'無重力思考',    traitDesc:'ルーレット6が出たらボーナスターン！',       traitKey:'astronaut' },
+  { id:4, name:'マツダコウ',    title:'IT起業家',    emoji:'💻',   salary:500000,
+    traitName:'スタートアップ魂', traitDesc:'株・投資系イベントの利益が2倍',         traitKey:'startup' },
+  { id:5, name:'サクラハナ',    title:'アイドル',    emoji:'🎤',   salary:450000,
+    traitName:'スター効果',    traitDesc:'偶数マスに止まると+¥30,000',               traitKey:'idol' },
+  { id:6, name:'タテイシゴロウ', title:'大工棟梁',   emoji:'🏗️',  salary:320000,
+    traitName:'職人気質',      traitDesc:'災害・家関連の損失を半減',                  traitKey:'carpenter' },
+  { id:7, name:'フジワラミサキ', title:'占い師',     emoji:'🔮',   salary:250000,
+    traitName:'未来予知',      traitDesc:'ターン開始時にルーレット結果を事前に見られる', traitKey:'fortune' },
+  { id:8, name:'ドラゴンマル',  title:'元・ドラゴン', emoji:'🐉',  salary:100000,
+    traitName:'竜の末裔',      traitDesc:'ドラゴン系イベントを完全無効化',            traitKey:'dragon' },
+  { id:9, name:'ニシムラリカ',  title:'弁護士',      emoji:'👩‍⚖️', salary:700000,
+    traitName:'法の守護者',    traitDesc:'罰金・訴訟系の損失を50%軽減',              traitKey:'lawyer' },
+];
+
+const SQUARES = [
+  {id:0,  type:'START',      icon:'🚀', label:'スタート'},
+  {id:1,  type:'JOB_CHANGE', icon:'💼', label:'就活スタート'},
+  {id:2,  type:'LUCKY',      icon:'⭐', label:'初任給！',       effect:{money:50000}},
+  {id:3,  type:'EVENT',      icon:'🎴', label:'イベント'},
+  {id:4,  type:'PAYDAY',     icon:'💰', label:'給料日'},
+  {id:5,  type:'FORK',       icon:'🔀', label:'学部選択',       forkId:0},
+  {id:6,  type:'UNLUCKY',    icon:'💸', label:'家賃滞納',       effect:{money:-80000}},
+  {id:7,  type:'EVENT',      icon:'🎴', label:'イベント'},
+  {id:8,  type:'MARRIAGE',   icon:'💒', label:'結婚マス'},
+  {id:9,  type:'LUCKY',      icon:'🎁', label:'祝い金',         effect:{money:100000}},
+  {id:10, type:'PAYDAY',     icon:'💰', label:'給料日'},
+  {id:11, type:'STOCKS',     icon:'📈', label:'株式投資'},
+  {id:12, type:'EVENT',      icon:'🎴', label:'イベント'},
+  {id:13, type:'CHILDREN',   icon:'👶', label:'子ども誕生！'},
+  {id:14, type:'LUCKY',      icon:'🏆', label:'昇進！',         effect:{money:200000,lp:10}},
+  {id:15, type:'FORK',       icon:'🔀', label:'家を買う？',     forkId:1},
+  {id:16, type:'UNLUCKY',    icon:'🏥', label:'入院…',          effect:{money:-150000,lp:-10}},
+  {id:17, type:'EVENT',      icon:'🎴', label:'イベント'},
+  {id:18, type:'HOSPITAL',   icon:'🏥', label:'病院マス'},
+  {id:19, type:'PAYDAY',     icon:'💰', label:'給料日'},
+  {id:20, type:'EVENT',      icon:'🎴', label:'イベント'},
+  {id:21, type:'JOB_CHANGE', icon:'💼', label:'転職チャンス'},
+  {id:22, type:'LUCKY',      icon:'🌟', label:'宝くじ当選！',   effect:{money:300000}},
+  {id:23, type:'CHILDREN',   icon:'👶', label:'2人目誕生'},
+  {id:24, type:'PAYDAY',     icon:'💰', label:'給料日'},
+  {id:25, type:'UNLUCKY',    icon:'💸', label:'詐欺被害！',     effect:{money:-200000}},
+  {id:26, type:'EVENT',      icon:'🎴', label:'イベント'},
+  {id:27, type:'HOUSE',      icon:'🏠', label:'マイホーム'},
+  {id:28, type:'FORK',       icon:'🌀', label:'★異世界転移？', forkId:2},
+  {id:29, type:'PAYDAY',     icon:'💰', label:'給料日'},
+  {id:30, type:'EVENT',      icon:'🎴', label:'イベント'},
+  {id:31, type:'LUCKY',      icon:'✈️', label:'海外旅行',       effect:{money:50000,lp:20}},
+  {id:32, type:'UNLUCKY',    icon:'⚡', label:'竜の来襲！',     effect:{money:-100000},  dragonEvent:true},
+  {id:33, type:'PAYDAY',     icon:'💰', label:'給料日'},
+  {id:34, type:'JOB_CHANGE', icon:'💼', label:'部長昇格？'},
+  {id:35, type:'EVENT',      icon:'🎴', label:'イベント'},
+  {id:36, type:'TRAVEL',     icon:'🌍', label:'世界旅行',       effect:{money:80000,lp:30}},
+  {id:37, type:'FORK',       icon:'🔀', label:'早期退職？',     forkId:3},
+  {id:38, type:'UNLUCKY',    icon:'🏚️', label:'家の修繕',       effect:{money:-120000},  disasterEvent:true},
+  {id:39, type:'PAYDAY',     icon:'💰', label:'給料日'},
+  {id:40, type:'EVENT',      icon:'🎴', label:'イベント'},
+  {id:41, type:'LUCKY',      icon:'🐉', label:'龍神の加護',     effect:{money:500000,lp:30}, dragonEvent:true},
+  {id:42, type:'UNLUCKY',    icon:'👹', label:'魔王の呪い',     effect:{lp:-20,skipTurn:1}},
+  {id:43, type:'JOB_CHANGE', icon:'⚔️', label:'勇者認定！'},
+  {id:44, type:'EVENT',      icon:'🎴', label:'イベント'},
+  {id:45, type:'PAYDAY',     icon:'💰', label:'冒険報酬'},
+  {id:46, type:'LUCKY',      icon:'🏰', label:'城ゲット！',     effect:{money:800000}},
+  {id:47, type:'EVENT',      icon:'🎴', label:'イベント'},
+  {id:48, type:'FORK',       icon:'💝', label:'家族の選択',     forkId:4},
+  {id:49, type:'UNLUCKY',    icon:'🌀', label:'タイムループ',   effect:{skipTurn:1,money:-50000}},
+  {id:50, type:'PAYDAY',     icon:'💰', label:'給料日'},
+  {id:51, type:'CHILDREN',   icon:'🎓', label:'子が大学入学',   effect:{money:-400000}},
+  {id:52, type:'EVENT',      icon:'🎴', label:'イベント'},
+  {id:53, type:'LUCKY',      icon:'👑', label:'社長就任！',     effect:{money:1000000,lp:20}},
+  {id:54, type:'STOCKS',     icon:'📉', label:'株暴落…'},
+  {id:55, type:'PAYDAY',     icon:'💰', label:'給料日'},
+  {id:56, type:'EVENT',      icon:'🎴', label:'イベント'},
+  {id:57, type:'FORK',       icon:'🔀', label:'引退or続投',     forkId:5},
+  {id:58, type:'LUCKY',      icon:'🏅', label:'表彰！',         effect:{lp:30}},
+  {id:59, type:'UNLUCKY',    icon:'💔', label:'人生の試練',     effect:{money:-300000,lp:-20}},
+  {id:60, type:'PAYDAY',     icon:'💰', label:'退職金'},
+  {id:61, type:'EVENT',      icon:'🎴', label:'イベント'},
+  {id:62, type:'LUCKY',      icon:'🌸', label:'孫誕生！',       effect:{lp:40}},
+  {id:63, type:'UNLUCKY',    icon:'🏥', label:'大病…',          effect:{money:-300000,lp:-15}},
+  {id:64, type:'TRAVEL',     icon:'🗺️', label:'世界一周旅行',   effect:{lp:50,money:100000}},
+  {id:65, type:'PAYDAY',     icon:'💰', label:'年金開始'},
+  {id:66, type:'EVENT',      icon:'🎴', label:'イベント'},
+  {id:67, type:'LUCKY',      icon:'🎖️', label:'人生の師匠',     effect:{lp:50}},
+  {id:68, type:'UNLUCKY',    icon:'😱', label:'老後の不安',     effect:{money:-500000,lp:-10}},
+  {id:69, type:'GOAL',       icon:'🏁', label:'ゴール！'},
+];
+
+const FORK_DATA = [
+  { id:0, icon:'🎓', title:'学部を選んでください',
+    opts:[
+      {label:'📚 文系を選ぶ',   desc:'人脈が広がる。ライフポイント +15',          effect:{lp:15}},
+      {label:'🔬 理系を選ぶ',   desc:'技術力が上がる。お金 +¥100,000',            effect:{money:100000}},
+    ]},
+  { id:1, icon:'🏠', title:'家はどうしますか？',
+    opts:[
+      {label:'🏡 マイホーム購入', desc:'持ち家を手に入れた！-¥300,000（資産になる）', effect:{money:-300000,house:true}},
+      {label:'🏢 賃貸を続ける',   desc:'身軽な生活を選ぶ。ライフポイント +10',        effect:{lp:10}},
+    ]},
+  { id:2, icon:'🌀', title:'突然、異世界への扉が！',
+    opts:[
+      {label:'🗺️ 異世界へ飛び込む！', desc:'ハイリスク！運次第で ±¥500,000',       effect:{isekai:true}},
+      {label:'🚪 現実に留まる',       desc:'安全を選ぶ。ライフポイント +5',          effect:{lp:5}},
+    ]},
+  { id:3, icon:'🌴', title:'早期退職のチャンス',
+    opts:[
+      {label:'🌴 早期退職してゆっくり', desc:'LP +30、でも給料が激減',               effect:{lp:30,salaryMult:0.35}},
+      {label:'💪 まだまだ働く',         desc:'給料 +20% アップ。体力が続く限り！',   effect:{salaryMult:1.2}},
+    ]},
+  { id:4, icon:'💝', title:'人生の大切な選択',
+    opts:[
+      {label:'👨‍👩‍👧‍👦 家族との時間を大切に', desc:'LP +25。お金より幸せを',             effect:{lp:25}},
+      {label:'💼 仕事に全力投球',          desc:'お金 +¥200,000。でも孤独感も…',     effect:{money:200000,lp:-5}},
+    ]},
+  { id:5, icon:'🏆', title:'キャリアの集大成',
+    opts:[
+      {label:'🎖️ 功労賞を受賞して引退', desc:'LP +40。名誉の引退',                  effect:{lp:40}},
+      {label:'🚀 もう一花咲かせる',     desc:'お金 +¥500,000 のチャンス！',         effect:{money:500000}},
+    ]},
+];
+
+const EVENT_CARDS = [
+  // Modern Good (10)
+  {id:0,  cat:'MODERN_GOOD', icon:'📱', title:'バズった！',        text:'SNSの投稿がバズり、企業案件で大儲け！',             effect:{money:300000}},
+  {id:1,  cat:'MODERN_GOOD', icon:'🏆', title:'ベストパパ/ママ賞', text:'地域の表彰を受けた。誇らしい！',                    effect:{lp:25}},
+  {id:2,  cat:'MODERN_GOOD', icon:'🍀', title:'競馬で大当たり',    text:'なんとなく買った馬が優勝！臨時収入',                 effect:{money:200000}},
+  {id:3,  cat:'MODERN_GOOD', icon:'🎬', title:'映画化決定',        text:'あなたの人生が映画化。印税生活スタート！',            effect:{money:400000,lp:10}},
+  {id:4,  cat:'MODERN_GOOD', icon:'💊', title:'健康診断オールA',   text:'今年も健康！医療費ゼロ。体が資本！',                 effect:{lp:15,money:50000}},
+  {id:5,  cat:'MODERN_GOOD', icon:'🏠', title:'実家を相続',        text:'田舎の実家を相続。土地売却で大きな収入',             effect:{money:600000}},
+  {id:6,  cat:'MODERN_GOOD', icon:'👔', title:'ヘッドハンティング', text:'大手企業からスカウト！給料が一気にアップ！',          effect:{money:250000,salaryBoost:true}},
+  {id:7,  cat:'MODERN_GOOD', icon:'🎓', title:'難関資格取得',      text:'難関資格に合格。キャリアアップ確実！',               effect:{lp:20,money:100000}},
+  {id:8,  cat:'MODERN_GOOD', icon:'🌏', title:'海外案件',          text:'英語が活きて海外プロジェクト担当。割増報酬！',        effect:{money:250000}},
+  {id:9,  cat:'MODERN_GOOD', icon:'💝', title:'近所の人情',        text:'困っていたとき、近所の人が助けてくれた',             effect:{lp:30}},
+  // Modern Bad (10)
+  {id:10, cat:'MODERN_BAD',  icon:'🚗', title:'もらい事故',        text:'信号待ちで追突された。修理代と通院費が痛い…',        effect:{money:-180000}},
+  {id:11, cat:'MODERN_BAD',  icon:'📉', title:'仮想通貨暴落',      text:'「絶対上がる！」と信じた通貨が99%暴落…',            effect:{money:-400000}},
+  {id:12, cat:'MODERN_BAD',  icon:'🏚️', title:'水漏れ発生',        text:'上の階から水漏れ。リフォーム費用は自己負担',         effect:{money:-120000}, disasterEvent:true},
+  {id:13, cat:'MODERN_BAD',  icon:'😷', title:'体調不良で休業',    text:'長引く体調不良で3ヶ月休業。収入が激減',             effect:{money:-200000,lp:-10}},
+  {id:14, cat:'MODERN_BAD',  icon:'⚖️', title:'近隣トラブル訴訟',  text:'騒音問題が裁判沙汰に。弁護士費用がかさむ',           effect:{money:-300000,lp:-10}, lawsuitEvent:true},
+  {id:15, cat:'MODERN_BAD',  icon:'🦠', title:'食中毒',            text:'屋台のたこ焼きが当たった。1ターン休み',              effect:{money:-80000,skipTurn:1}},
+  {id:16, cat:'MODERN_BAD',  icon:'📱', title:'フィッシング詐欺',  text:'怪しいメールのリンクを踏んだら全額盗まれた',          effect:{money:-250000}, lawsuitEvent:true},
+  {id:17, cat:'MODERN_BAD',  icon:'💔', title:'失恋ダメージ',      text:'片思いの相手にフラれた。しばらく立ち直れない',        effect:{lp:-20}},
+  {id:18, cat:'MODERN_BAD',  icon:'🏢', title:'会社倒産',          text:'勤め先が突然倒産。次の就職先を探す必要がある',        effect:{money:-100000,skipTurn:1}},
+  {id:19, cat:'MODERN_BAD',  icon:'🎰', title:'ギャンブル依存',    text:'ついハマってしまった。気づいたら財布が空だった',      effect:{money:-350000}},
+  // Fantasy Good (10)
+  {id:20, cat:'FANTASY_GOOD',icon:'🐉', title:'龍神と契約',        text:'伝説の龍神に認められた！永遠の加護を授けよう',        effect:{lp:50,money:200000},  fantasyEvent:true, dragonEvent:true},
+  {id:21, cat:'FANTASY_GOOD',icon:'🗺️', title:'異世界転移',        text:'突然異世界へ！勇者として迎えられ報酬を持って帰還',    effect:{money:1000000},       fantasyEvent:true},
+  {id:22, cat:'FANTASY_GOOD',icon:'🧙‍♀️',title:'魔法使いに弟子入り',text:'老魔法使いに才能を認められ、秘伝を授かった',         effect:{lp:30,money:150000},  fantasyEvent:true},
+  {id:23, cat:'FANTASY_GOOD',icon:'🏰', title:'城を授かる',        text:'王様に気に入られ、使わなくなった城を貰った！',        effect:{money:800000},        fantasyEvent:true},
+  {id:24, cat:'FANTASY_GOOD',icon:'🧝', title:'エルフの秘薬',      text:'エルフの村で貴重な秘薬を入手。若返り効果！',          effect:{lp:40},               fantasyEvent:true},
+  {id:25, cat:'FANTASY_GOOD',icon:'⚔️', title:'魔王討伐ボーナス',  text:'討伐隊の一員として魔王を倒した！英雄報酬',            effect:{money:500000,lp:20},  fantasyEvent:true},
+  {id:26, cat:'FANTASY_GOOD',icon:'🌈', title:'虹の橋を渡る',      text:'伝説の橋を渡り、別世界の財宝を発見した',             effect:{money:700000},        fantasyEvent:true},
+  {id:27, cat:'FANTASY_GOOD',icon:'🔮', title:'予言書を発見',      text:'古代の予言書を入手。未来が見えた気がする',           effect:{lp:20,money:300000},  fantasyEvent:true},
+  {id:28, cat:'FANTASY_GOOD',icon:'🦄', title:'ユニコーンの加護',  text:'ユニコーンに乗せてもらい、前へ進む！',               effect:{moveForward:3,lp:10}, fantasyEvent:true},
+  {id:29, cat:'FANTASY_GOOD',icon:'👼', title:'天使のギフト',      text:'天使から幸運の硬貨を贈られた。大金持ちだ！',          effect:{money:300000,lp:15},  fantasyEvent:true},
+  // Fantasy Bad (10)
+  {id:30, cat:'FANTASY_BAD', icon:'🐲', title:'ドラゴンに焼かれた', text:'突然現れたドラゴンが家を焼き払ってしまった…',         effect:{money:-400000},       fantasyEvent:true, dragonEvent:true, disasterEvent:true},
+  {id:31, cat:'FANTASY_BAD', icon:'👹', title:'魔王の呪い',         text:'魔王の部下に呪いをかけられた。1ターン動けない',       effect:{skipTurn:1,lp:-15},   fantasyEvent:true},
+  {id:32, cat:'FANTASY_BAD', icon:'🧟', title:'ゾンビの群れ',       text:'街中でゾンビが！逃げるのに必死で財布を落とした',      effect:{money:-200000,lp:-10},fantasyEvent:true},
+  {id:33, cat:'FANTASY_BAD', icon:'🌀', title:'タイムループ',        text:'なぜか同じ一日を繰り返している…3マス戻る',            effect:{moveBack:3},          fantasyEvent:true},
+  {id:34, cat:'FANTASY_BAD', icon:'🪄', title:'呪いのアイテム',     text:'路地で拾った指輪が呪いアイテムだった',               effect:{money:-150000,lp:-20},fantasyEvent:true},
+  {id:35, cat:'FANTASY_BAD', icon:'🧙', title:'魔法使いに騙された', text:'「運気アップ」と言われて買った壺が偽物だった',        effect:{money:-300000},       fantasyEvent:true},
+  {id:36, cat:'FANTASY_BAD', icon:'🌊', title:'海竜の攻撃',         text:'旅の途中、海竜の攻撃で財産を積んだ船が沈没',          effect:{money:-600000},       fantasyEvent:true, dragonEvent:true},
+  {id:37, cat:'FANTASY_BAD', icon:'👻', title:'幽霊屋敷',           text:'格安物件の理由は幽霊屋敷だから。売れない！',           effect:{money:-200000,lp:-10},fantasyEvent:true, disasterEvent:true},
+  {id:38, cat:'FANTASY_BAD', icon:'⚡', title:'雷神の怒り',         text:'何か無礼をしたらしく雷に打たれた！',                  effect:{lp:-25,skipTurn:1},   fantasyEvent:true},
+  {id:39, cat:'FANTASY_BAD', icon:'🕳️', title:'異世界に落下',       text:'気づいたら異世界に落下。戻るのに全財産を費やした',    effect:{money:-500000},       fantasyEvent:true},
+];
+
+// ══════════════════════════════════════════════════════════════
+// GAME STATE
+// ══════════════════════════════════════════════════════════════
+
+let GS = {};  // GameState
+
+function resetGS() {
+  GS = {
+    playerCount: 0,
+    players: [],
+    curIdx: 0,
+    eventDeck: [],
+    eventDiscard: [],
+    turnNum: 0,
+    charTurn: 0,
+    spinning: false,
+    gameOver: false,
+    bonusSpin: false,
+    fortuneNum: null,
+  };
+  CHARACTERS.forEach(c => delete c.takenBy);
+}
+
+function mkPlayer(id, char) {
+  return {
+    id, character: char,
+    name: 'プレイヤー' + (id+1),
+    color: P_COLORS[id],
+    colorName: P_COLOR_NAMES[id],
+    sq: 0,
+    money: 1000000,
+    lp: 50,
+    married: false,
+    children: 0,
+    house: false,
+    skipTurns: 0,
+    salaryMult: 1.0,
+    finished: false,
+  };
+}
+
+// ══════════════════════════════════════════════════════════════
+// UTILITIES
+// ══════════════════════════════════════════════════════════════
+
+function fmt(n) {
+  const abs = Math.abs(Math.round(n));
+  const s = n < 0 ? '-' : '';
+  if (abs >= 1000000) return s + '¥' + (abs/1000000).toFixed(1).replace(/\.0$/,'') + 'M';
+  if (abs >= 10000)   return s + '¥' + (abs/10000).toFixed(0) + '万';
+  return s + '¥' + abs.toLocaleString('ja-JP');
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function rnd(min, max) { return Math.floor(Math.random()*(max-min+1))+min; }
+
+// ══════════════════════════════════════════════════════════════
+// SCREENS
+// ══════════════════════════════════════════════════════════════
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+}
+
+function resetAndTitle() {
+  resetGS();
+  showScreen('title');
+}
+
+// ══════════════════════════════════════════════════════════════
+// PLAYER COUNT
+// ══════════════════════════════════════════════════════════════
+
+function setPlayerCount(n) {
+  resetGS();
+  GS.playerCount = n;
+  renderCharSelect();
+  showScreen('char-select');
+}
+
+// ══════════════════════════════════════════════════════════════
+// CHARACTER SELECT
+// ══════════════════════════════════════════════════════════════
+
+function renderCharSelect() {
+  const t = GS.charTurn;
+  const banner = document.getElementById('char-banner');
+  banner.style.background = P_COLORS[t];
+  banner.textContent = `プレイヤー${t+1}（${P_COLOR_NAMES[t]}）がキャラクターを選択中`;
+
+  const grid = document.getElementById('char-grid');
+  grid.innerHTML = '';
+  CHARACTERS.forEach(c => {
+    const taken = c.takenBy !== undefined;
+    const d = document.createElement('div');
+    d.className = 'char-card' + (taken ? ' taken' : '');
+    d.innerHTML =
+      (taken ? `<div class="taken-badge">P${c.takenBy+1}</div>` : '') +
+      `<div class="cemoji">${c.emoji}</div>` +
+      `<div class="cname">${c.name}</div>` +
+      `<div class="ctitle">${c.title}</div>` +
+      `<div class="csalary">${fmt(c.salary)}/月</div>` +
+      `<div class="ctrait">【${c.traitName}】<br>${c.traitDesc}</div>`;
+    if (!taken) d.onclick = () => pickChar(c.id);
+    grid.appendChild(d);
+  });
+}
+
+function pickChar(cid) {
+  const t = GS.charTurn;
+  const c = CHARACTERS[cid];
+  c.takenBy = t;
+  GS.players.push(mkPlayer(t, c));
+  GS.charTurn++;
+  if (GS.charTurn >= GS.playerCount) {
+    startGame();
+  } else {
+    renderCharSelect();
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+// BOARD SETUP
+// ══════════════════════════════════════════════════════════════
+
+const SQ_W = 58, SQ_H = 58, SQ_G = 3, COLS = 10, ROWS = 7;
+
+function boardCoords() {
+  const cs = [];
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const idx = r*COLS+c;
+      const col = (r%2===0) ? c : (COLS-1-c);
+      cs[idx] = { x: col*(SQ_W+SQ_G)+1, y: r*(SQ_H+SQ_G)+1 };
+    }
+  }
+  return cs;
+}
+const BC = boardCoords();
+const BW = COLS*(SQ_W+SQ_G)-SQ_G+2;
+const BH = ROWS*(SQ_H+SQ_G)-SQ_G+2;
+
+function startGame() {
+  GS.eventDeck = shuffle(EVENT_CARDS);
+  GS.eventDiscard = [];
+  GS.curIdx = 0;
+  GS.turnNum = 0;
+  GS.gameOver = false;
+  GS.bonusSpin = false;
+  renderBoard();
+  showScreen('board');
+  renderSidebar();
+  startTurn();
+}
+
+function renderBoard() {
+  const wrap = document.getElementById('board-wrap');
+  wrap.innerHTML = '';
+  wrap.style.width  = BW + 'px';
+  wrap.style.height = BH + 'px';
+
+  // The board-margin div helps on mobile to push content below the scaled board
+  const margin = document.getElementById('board-margin');
+  if (margin) {
+    // Updated via CSS media queries
+  }
+
+  SQUARES.forEach((sq, i) => {
+    const {x,y} = BC[i];
+    const d = document.createElement('div');
+    d.className = `square sq-${sq.type}`;
+    d.id = 'sq-' + i;
+    d.style.left = x + 'px';
+    d.style.top  = y + 'px';
+    d.innerHTML =
+      `<div class="sq-icon">${sq.icon}</div>` +
+      `<div class="sq-label">${sq.label}</div>` +
+      `<div class="sq-num">${i}</div>`;
+    wrap.appendChild(d);
+  });
+
+  GS.players.forEach(p => {
+    const el = document.createElement('div');
+    el.className = 'piece';
+    el.id = 'piece-' + p.id;
+    el.style.background = p.color;
+    el.textContent = p.character.emoji;
+    wrap.appendChild(el);
+    placePiece(p.id);
+  });
+}
+
+function placePiece(pid) {
+  const p = GS.players[pid];
+  const {x,y} = BC[p.sq];
+  const el = document.getElementById('piece-' + pid);
+  if (!el) return;
+  const same = GS.players.filter(pp => pp.sq === p.sq);
+  const oi = same.indexOf(p);
+  const offs = [{dx:0,dy:0},{dx:18,dy:-11},{dx:-18,dy:-11},{dx:0,dy:-22}];
+  const o = offs[oi] || {dx:0,dy:0};
+  el.style.left = (x + 8 + o.dx) + 'px';
+  el.style.top  = (y + 8 + o.dy) + 'px';
+}
+
+// ══════════════════════════════════════════════════════════════
+// SIDEBAR
+// ══════════════════════════════════════════════════════════════
+
+function renderSidebar() {
+  const sb = document.getElementById('sidebar');
+  sb.innerHTML = '';
+  GS.players.forEach((p,i) => {
+    const d = document.createElement('div');
+    d.className = 'player-panel';
+    d.id = 'panel-' + i;
+    sb.appendChild(d);
+    refreshPanel(i);
+  });
+  const ra = document.createElement('div');
+  ra.className = 'roulette-area';
+  ra.id = 'roulette-area';
+  ra.innerHTML =
+    `<div class="turn-banner" id="turn-banner"></div>` +
+    `<div class="roulette-wheel" id="rw">` +
+      `<div class="rw-inner" id="rw-inner"></div>` +
+      `<div class="rw-center" id="rw-center">🎲</div>` +
+      `<div class="rw-pointer"></div>` +
+    `</div>` +
+    `<div class="roulette-result" id="rw-result"></div>` +
+    `<button class="btn-spin" id="btn-spin" onclick="onSpin()">ルーレットを回す！🎲</button>`;
+  sb.appendChild(ra);
+}
+
+function refreshPanel(pid) {
+  const p = GS.players[pid];
+  const el = document.getElementById('panel-' + pid);
+  if (!el) return;
+  const isCur = pid === GS.curIdx && !GS.gameOver;
+  el.className = 'player-panel' + (isCur ? ' cur' : '');
+  const icons = [];
+  if (p.married) icons.push('💒');
+  if (p.children > 0) icons.push('👶'.repeat(Math.min(p.children,3)) + (p.children>3?'+':''));
+  if (p.house) icons.push('🏠');
+  if (p.skipTurns > 0) icons.push(`💤×${p.skipTurns}`);
+  if (p.finished) icons.push('🏁');
+  const lpPct = Math.min(100, Math.max(0, p.lp));
+  el.innerHTML =
+    `<div class="p-header">` +
+      `<div class="p-dot" style="background:${p.color}"></div>` +
+      `<div><div class="p-name">${p.name}</div><div class="p-char">${p.character.emoji} ${p.character.title}</div></div>` +
+    `</div>` +
+    `<div class="p-money" id="pm-${pid}">${fmt(p.money)}</div>` +
+    `<div class="p-lp-row">` +
+      `<div class="p-lp-lbl">LP</div>` +
+      `<div class="p-lp-bar"><div class="p-lp-fill" style="width:${lpPct}%"></div></div>` +
+      `<div class="p-lp-val">${Math.round(p.lp)}</div>` +
+    `</div>` +
+    (icons.length ? `<div class="p-icons">${icons.map(ic=>`<span class="p-icon-tag">${ic}</span>`).join('')}</div>` : '');
+}
+
+function flashMoney(pid, up) {
+  const el = document.getElementById('pm-' + pid);
+  if (!el) return;
+  el.classList.remove('fu','fd');
+  void el.offsetWidth;
+  el.classList.add(up ? 'fu' : 'fd');
+}
+
+// ══════════════════════════════════════════════════════════════
+// TURN LOOP
+// ══════════════════════════════════════════════════════════════
+
+function cur() { return GS.players[GS.curIdx]; }
+
+function startTurn() {
+  if (GS.gameOver) return;
+  const p = cur();
+  GS.players.forEach((_,i) => refreshPanel(i));
+  pulseSquare(p.sq);
+
+  if (p.skipTurns > 0) {
+    p.skipTurns--;
+    refreshPanel(p.id);
+    setBanner(`${p.name} は休み… 💤`);
+    setBtnSpin(true, 'スキップ中…');
+    setTimeout(advanceTurn, 1600);
+    return;
+  }
+
+  setBanner(`▶ ${p.name} のターン`);
+  setBtnSpin(false, 'ルーレットを回す！🎲');
+  setResultEl('');
+
+  // Fortune teller: preview the roll
+  if (p.character.traitKey === 'fortune') {
+    GS.fortuneNum = rnd(1,6);
+    setBanner(`▶ ${p.name} のターン（予知：${GS.fortuneNum}）✨`);
+  } else {
+    GS.fortuneNum = null;
+  }
+}
+
+function advanceTurn() {
+  if (GS.gameOver) return;
+  if (GS.bonusSpin) {
+    // Same player spins again (Astronaut bonus)
+    GS.bonusSpin = false;
+    setBanner(`🚀 ${cur().name} ボーナスターン！`);
+    setBtnSpin(false, 'もう1回！🚀');
+    setResultEl('');
+    return;
+  }
+  // Next player (skip finished)
+  let tries = 0;
+  do {
+    GS.curIdx = (GS.curIdx + 1) % GS.playerCount;
+    tries++;
+  } while (GS.players[GS.curIdx].finished && tries < GS.playerCount);
+
+  if (tries >= GS.playerCount && GS.players.every(p => p.finished)) {
+    endGame(); return;
+  }
+  GS.turnNum++;
+  startTurn();
+}
+
+function setBanner(t) { const el=document.getElementById('turn-banner'); if(el) el.textContent=t; }
+function setBtnSpin(disabled, text) {
+  const el = document.getElementById('btn-spin');
+  if (!el) return;
+  el.disabled = disabled;
+  el.textContent = text;
+}
+function setResultEl(html) { const el=document.getElementById('rw-result'); if(el) el.innerHTML=html; }
+
+function pulseSquare(idx) {
+  document.querySelectorAll('.sq-pulse').forEach(e => e.classList.remove('sq-pulse'));
+  const el = document.getElementById('sq-' + idx);
+  if (el) el.classList.add('sq-pulse');
+}
+
+// ══════════════════════════════════════════════════════════════
+// ROULETTE
+// ══════════════════════════════════════════════════════════════
+
+function onSpin() {
+  if (GS.spinning) return;
+  setBtnSpin(true, '回転中…');
+  GS.spinning = true;
+  const rw = document.getElementById('rw');
+  const rwc = document.getElementById('rw-center');
+  if (rwc) rwc.textContent = '🎲';
+  if (rw) { rw.classList.remove('slowing'); rw.classList.add('spinning'); }
+
+  const result = GS.fortuneNum !== null ? GS.fortuneNum : rnd(1,6);
+
+  setTimeout(() => {
+    if (rw) { rw.classList.remove('spinning'); rw.classList.add('slowing'); }
+    setTimeout(() => {
+      if (rw) rw.classList.remove('slowing');
+      if (rwc) rwc.textContent = result;
+      setResultEl(`<span class="result-num" style="color:${ROUL_COLORS[result-1]}">${result}</span>`);
+      GS.spinning = false;
+
+      const p = cur();
+      if (p.character.traitKey === 'astronaut' && result === 6) {
+        GS.bonusSpin = true;
+      }
+
+      setTimeout(() => doMove(p.id, result), 350);
+    }, 950);
+  }, 1400);
+}
+
+// ══════════════════════════════════════════════════════════════
+// MOVEMENT
+// ══════════════════════════════════════════════════════════════
+
+function doMove(pid, steps) {
+  const p = GS.players[pid];
+
+  function step(rem) {
+    if (rem <= 0 || p.sq >= 69) {
+      p.sq = Math.min(p.sq, 69);
+      placePiece(pid);
+      pulseSquare(p.sq);
+      if (p.sq >= 69) {
+        p.finished = true;
+        refreshPanel(pid);
+        openModal(
+          `<div class="modal-icon">🏁</div>` +
+          `<div class="modal-title">ゴール到達！</div>` +
+          `<div class="modal-text">${p.name} がゴールに到達しました！<br>おめでとう！🎉</div>` +
+          `<button class="btn-ok" onclick="closeModal()">つぎへ</button>`,
+          () => {
+            if (GS.players.every(pp => pp.finished)) endGame();
+            else advanceTurn();
+          }
+        );
+      } else {
+        landOn(p);
+      }
+      return;
+    }
+    p.sq = Math.min(p.sq+1, 69);
+    placePiece(pid);
+    const el = document.getElementById('piece-' + pid);
+    if (el) {
+      el.style.animation = 'none';
+      void el.offsetWidth;
+      el.style.animation = 'pieceBounce 0.18s ease';
+    }
+    if (p.sq >= 69) setTimeout(() => step(0), 200);
+    else setTimeout(() => step(rem-1), 200);
+  }
+  step(steps);
+}
+
+// ══════════════════════════════════════════════════════════════
+// SQUARE HANDLERS
+// ══════════════════════════════════════════════════════════════
+
+function landOn(p) {
+  const sq = SQUARES[p.sq];
+
+  // Idol: even square bonus
+  if (p.character.traitKey === 'idol' && p.sq % 2 === 0 && sq.type !== 'START') {
+    p.money += 30000;
+    flashMoney(p.id, true);
+  }
+
+  switch (sq.type) {
+    case 'START':
+      setTimeout(advanceTurn, 400); break;
+    case 'GOAL':
+      p.finished = true;
+      refreshPanel(p.id);
+      openInfo('🏁','ゴール！',`${p.name} がゴールに到達！🎉`,'good',()=>{
+        if(GS.players.every(pp=>pp.finished)) endGame(); else advanceTurn();
+      }); break;
+    case 'PAYDAY':    doPayday(p); break;
+    case 'EVENT':     doEvent(p); break;
+    case 'MARRIAGE':  doMarriage(p); break;
+    case 'CHILDREN':  doChildren(p); break;
+    case 'JOB_CHANGE':doJob(p); break;
+    case 'FORK':      doFork(p, sq); break;
+    case 'HOSPITAL':  doHospital(p); break;
+    case 'HOUSE':     doHouse(p); break;
+    case 'STOCKS':    doStocks(p); break;
+    case 'TRAVEL':    doTravel(p, sq); break;
+    case 'LUCKY':
+    case 'UNLUCKY':   doDirect(p, sq); break;
+    default: setTimeout(advanceTurn, 400);
+  }
+}
+
+function doPayday(p) {
+  let sal = Math.round(p.character.salary * p.salaryMult);
+  p.money += sal;
+  flashMoney(p.id, true);
+  refreshPanel(p.id);
+  openInfo('💰','給料日！',`${fmt(sal)} 受け取った！`,'good', advanceTurn);
+}
+
+function doMarriage(p) {
+  if (p.married) {
+    openInfo('💒','結婚マス',`${p.name} はすでに結婚しています。<br>幸せな日々が続く♡`,'good',advanceTurn);
+    return;
+  }
+  p.married = true;
+  p.money -= 200000;
+  p.lp += 20;
+  flashMoney(p.id, false);
+  refreshPanel(p.id);
+  openInfo('💒','ご結婚おめでとう！','結婚式費用 -¥200,000<br>ライフポイント +20<br>幸せな生活がスタート！','good',advanceTurn);
+}
+
+function doChildren(p) {
+  if (!p.married) { p.married = true; p.lp += 5; }
+  p.children++;
+  let lpB = 15;
+  if (p.character.traitKey === 'teacher') lpB += 20;
+  p.lp += lpB;
+  p.money -= 100000;
+  flashMoney(p.id, false);
+  refreshPanel(p.id);
+  openInfo('👶',`第${p.children}子誕生！`,`おめでとう！LP +${lpB}<br>育児費用 -¥100,000`,'good',advanceTurn);
+}
+
+function doJob(p) {
+  const opts = [
+    {label:'💼 現職を続ける',      desc:'安定の道。LP +5',          fx:()=>{ p.lp+=5; refreshPanel(p.id); advanceTurn(); }},
+    {label:'🚀 転職して給料アップ', desc:'+¥200,000 給料+10%',      fx:()=>{ p.money+=200000; p.salaryMult=Math.min(3,p.salaryMult+0.1); flashMoney(p.id,true); refreshPanel(p.id); advanceTurn(); }},
+    {label:'🏖️ フリーランスになる', desc:'LP +10 給料+15%',          fx:()=>{ p.lp+=10; p.salaryMult=Math.min(3,p.salaryMult+0.15); refreshPanel(p.id); advanceTurn(); }},
+  ];
+  if (p.character.traitKey === 'startup') {
+    opts.push({label:'💡 起業する！', desc:'+¥500,000 給料+30%', fx:()=>{ p.money+=500000; p.salaryMult=Math.min(3,p.salaryMult+0.3); flashMoney(p.id,true); refreshPanel(p.id); advanceTurn(); }});
+  }
+  openFork('💼','転職・キャリアの分岐点', opts);
+}
+
+function doHospital(p) {
+  if (p.character.traitKey === 'doctor') {
+    const b = Math.round(p.character.salary * 0.5);
+    p.money += b;
+    flashMoney(p.id, true);
+    refreshPanel(p.id);
+    openInfo('🏥','病院マス（白衣の特権！）',`同僚医師から紹介料！<br>${fmt(b)} ボーナス！`,'good',advanceTurn);
+  } else {
+    p.money -= 50000;
+    p.lp += 5;
+    flashMoney(p.id, false);
+    refreshPanel(p.id);
+    openInfo('🏥','病院マス','健康診断で引っかかった…<br>-¥50,000 でも早期発見で LP+5','neutral',advanceTurn);
+  }
+}
+
+function doHouse(p) {
+  if (p.house) {
+    const gain = rnd(200000, 700000);
+    p.money += gain;
+    flashMoney(p.id, true);
+    refreshPanel(p.id);
+    openInfo('🏠','不動産マス',`マイホームが値上がり！<br>+${fmt(gain)} で売却益`,'good',advanceTurn);
+  } else {
+    let cost = 400000;
+    if (p.character.traitKey === 'carpenter') cost = Math.round(cost * 0.8);
+    p.money -= cost;
+    p.house = true;
+    flashMoney(p.id, false);
+    refreshPanel(p.id);
+    openInfo('🏠','マイホーム購入',`マイホームを買った！<br>-${fmt(cost)}` + (p.character.traitKey==='carpenter' ? '<br>（職人割引あり！）' : ''),'neutral',advanceTurn);
+  }
+}
+
+function doStocks(p) {
+  let gain = rnd(-300000, 500000);
+  if (p.character.traitKey === 'startup' && gain > 0) gain *= 2;
+  const up = gain >= 0;
+  p.money += gain;
+  flashMoney(p.id, up);
+  refreshPanel(p.id);
+  openInfo('📊','株式投資',
+    up ? `株が値上がり！<br>+${fmt(gain)} 儲かった！` : `株が暴落…<br>${fmt(gain)} 損失`,
+    up ? 'good' : 'bad', advanceTurn);
+}
+
+function doTravel(p, sq) {
+  const e = sq.effect || {};
+  if (e.money) { p.money += e.money; flashMoney(p.id, e.money>0); }
+  if (e.lp) p.lp += e.lp;
+  refreshPanel(p.id);
+  const parts = [e.money?(e.money>0?'+':'')+fmt(e.money):'', e.lp?'LP+'+ e.lp:''].filter(Boolean).join('  ');
+  openInfo(sq.icon, sq.label, `旅の思い出は一生の宝！<br>${parts}`,'good',advanceTurn);
+}
+
+function doDirect(p, sq) {
+  let e = Object.assign({}, sq.effect || {});
+
+  // Dragon immunity
+  if (sq.dragonEvent && p.character.traitKey === 'dragon') {
+    openInfo(sq.icon, sq.label+'（竜の末裔！）','ドラゴンの攻撃を完全に無効化！<br>竜の末裔のパワーが輝く！','good',advanceTurn);
+    return;
+  }
+  // Carpenter halves disasters
+  if (sq.disasterEvent && p.character.traitKey === 'carpenter' && e.money) e.money = Math.round(e.money/2);
+
+  let monD = e.money || 0, lpD = e.lp || 0;
+  if (monD) { p.money += monD; flashMoney(p.id, monD>0); }
+  if (lpD) p.lp += lpD;
+  if (e.skipTurn) p.skipTurns += e.skipTurn;
+  refreshPanel(p.id);
+
+  const parts = [monD?(monD>0?'+':'')+fmt(monD):'', lpD?'LP'+(lpD>0?'+':'')+lpD:'', e.skipTurn?'1ターン休み':''].filter(Boolean).join('  ');
+  const isGood = monD >= 0 && lpD >= 0 && !e.skipTurn;
+  openInfo(sq.icon, sq.label, sq.label + (parts?'<br>'+parts:''), isGood?'good':'bad', advanceTurn);
+}
+
+function doFork(p, sq) {
+  const fd = FORK_DATA[sq.forkId];
+  if (!fd) { advanceTurn(); return; }
+  const opts = fd.opts.map(o => ({
+    label: o.label, desc: o.desc,
+    fx: () => applyForkEff(p, o.effect)
+  }));
+  openFork(fd.icon, fd.title, opts);
+}
+
+function applyForkEff(p, eff) {
+  if (eff.money) { p.money += eff.money; flashMoney(p.id, eff.money>0); }
+  if (eff.lp) p.lp += eff.lp;
+  if (eff.house) p.house = true;
+  if (eff.salaryMult) p.salaryMult = Math.max(0.1, Math.min(3.0, p.salaryMult * eff.salaryMult));
+  if (eff.isekai) {
+    const gain = (Math.random()<0.5?1:-1)*rnd(200000,800000);
+    p.money += gain;
+    flashMoney(p.id, gain>0);
+    refreshPanel(p.id);
+    openInfo('🌀','異世界転移！',
+      gain>0 ? `異世界で大活躍！帰還報酬 +${fmt(gain)}` : `異世界で苦労した… ${fmt(gain)}`,
+      gain>0?'good':'bad', advanceTurn);
+    return;
+  }
+  refreshPanel(p.id);
+  advanceTurn();
+}
+
+// ══════════════════════════════════════════════════════════════
+// EVENT CARDS
+// ══════════════════════════════════════════════════════════════
+
+function doEvent(p) {
+  if (GS.eventDeck.length === 0) {
+    GS.eventDeck = shuffle(GS.eventDiscard);
+    GS.eventDiscard = [];
+  }
+  const card = GS.eventDeck.pop();
+  GS.eventDiscard.push(card);
+  applyCard(p, card);
+}
+
+function applyCard(p, card) {
+  let e = Object.assign({}, card.effect || {});
+
+  // Dragon immunity
+  if (card.dragonEvent && p.character.traitKey === 'dragon') {
+    openCardModal(card, e, 'Dragon immunity! 竜の末裔のため無効化！', true, advanceTurn);
+    return;
+  }
+
+  const isGoodCard = card.cat.includes('_GOOD');
+
+  // Hero: fantasy 1.5x good, ÷2 bad
+  if (card.fantasyEvent && p.character.traitKey === 'hero') {
+    if (isGoodCard) {
+      if (e.money) e.money = Math.round(e.money*1.5);
+      if (e.lp)    e.lp    = Math.round(e.lp*1.5);
+    } else {
+      if (e.money) e.money = Math.round(e.money/2);
+      if (e.lp)    e.lp    = Math.round(e.lp/2);
+    }
+  }
+
+  // Carpenter halves disasters
+  if (card.disasterEvent && p.character.traitKey === 'carpenter' && e.money) e.money = Math.round(e.money/2);
+
+  // Lawyer halves lawsuit damage
+  if (card.lawsuitEvent && p.character.traitKey === 'lawyer') {
+    if (e.money) e.money = Math.round(e.money/2);
+    if (e.lp)    e.lp    = Math.round(e.lp/2);
+  }
+
+  // Startup doubles investment gains
+  if (p.character.traitKey === 'startup' && isGoodCard && e.money && card.cat.includes('MODERN')) {
+    e.money = Math.round(e.money * 1.5);
+  }
+
+  if (e.money) { p.money += e.money; flashMoney(p.id, e.money>0); }
+  if (e.lp)    p.lp += e.lp;
+  if (e.skipTurn)   p.skipTurns += e.skipTurn;
+  if (e.salaryBoost) p.salaryMult = Math.min(3.0, p.salaryMult + 0.2);
+
+  if (e.moveForward || e.moveBack) {
+    refreshPanel(p.id);
+    openCardModal(card, e, '', false, () => {
+      if (e.moveForward) doMove(p.id, e.moveForward);
+      else {
+        p.sq = Math.max(0, p.sq - (e.moveBack||0));
+        placePiece(p.id);
+        pulseSquare(p.sq);
+        advanceTurn();
+      }
+    });
+    return;
+  }
+
+  refreshPanel(p.id);
+  openCardModal(card, e, '', false, advanceTurn);
+}
+
+function openCardModal(card, appliedEff, overrideText, immune, onClose) {
+  const isGood = card.cat.includes('_GOOD');
+  const catLabels = {
+    MODERN_GOOD:'現代・幸運', MODERN_BAD:'現代・不運',
+    FANTASY_GOOD:'ファンタジー・幸運', FANTASY_BAD:'ファンタジー・不運'
+  };
+  const catLabel = catLabels[card.cat] || '';
+
+  let parts = [];
+  if (immune) {
+    parts.push('🛡️ 完全無効化！');
+  } else {
+    if (appliedEff.money)      parts.push((appliedEff.money>0?'＋':'')+fmt(appliedEff.money));
+    if (appliedEff.lp)         parts.push(`LP${appliedEff.lp>0?'＋':''}${appliedEff.lp}`);
+    if (appliedEff.skipTurn)   parts.push('1ターン休み');
+    if (appliedEff.moveForward)parts.push(`+${appliedEff.moveForward}マス前進`);
+    if (appliedEff.moveBack)   parts.push(`${appliedEff.moveBack}マス後退`);
+    if (appliedEff.salaryBoost)parts.push('給料アップ！');
+  }
+  const effectTxt = parts.join('  ') || '変化なし';
+  const effectCls = immune ? 'neutral' : (isGood ? 'good' : 'bad');
+
+  openModal(
+    `<div class="modal-subtitle">🎴 イベントカード｜${catLabel}</div>` +
+    `<div class="modal-icon">${card.icon}</div>` +
+    `<div class="modal-title">${card.title}</div>` +
+    `<div class="modal-text">${overrideText || card.text}</div>` +
+    `<div class="modal-effect ${effectCls}">${effectTxt}</div>` +
+    `<button class="btn-ok" onclick="closeModal()">つぎへ</button>`,
+    onClose
+  );
+}
+
+// ══════════════════════════════════════════════════════════════
+// MODAL HELPERS
+// ══════════════════════════════════════════════════════════════
+
+function openModal(html, onClose) {
+  const ov = document.getElementById('modal-overlay');
+  const mc = document.getElementById('modal-card');
+  mc.innerHTML = html;
+  // Re-trigger animation
+  mc.style.animation = 'none';
+  void mc.offsetWidth;
+  mc.style.animation = '';
+  ov.classList.remove('hidden');
+  ov._cb = onClose || null;
+}
+
+function closeModal() {
+  const ov = document.getElementById('modal-overlay');
+  ov.classList.add('hidden');
+  const cb = ov._cb;
+  ov._cb = null;
+  if (cb) cb();
+}
+
+function openInfo(icon, title, text, type, onClose) {
+  openModal(
+    `<div class="modal-icon">${icon}</div>` +
+    `<div class="modal-title">${title}</div>` +
+    `<div class="modal-text">${text}</div>` +
+    `<button class="btn-ok" onclick="closeModal()">つぎへ</button>`,
+    onClose
+  );
+}
+
+function openFork(icon, title, opts) {
+  // Store callbacks
+  const ov = document.getElementById('modal-overlay');
+  ov._forkOpts = opts;
+  const btns = opts.map((o,i) =>
+    `<button class="btn-fork" onclick="pickFork(${i})">` +
+      `${o.label}` +
+      `<div class="fdesc">${o.desc}</div>` +
+    `</button>`
+  ).join('');
+  openModal(
+    `<div class="modal-icon">${icon}</div>` +
+    `<div class="modal-title">${title}</div>` +
+    `<div class="fork-buttons">${btns}</div>`,
+    null
+  );
+}
+
+function pickFork(idx) {
+  const ov = document.getElementById('modal-overlay');
+  const opts = ov._forkOpts;
+  ov._forkOpts = null;
+  ov.classList.add('hidden');
+  if (opts && opts[idx]) opts[idx].fx();
+}
+
+// ══════════════════════════════════════════════════════════════
+// END GAME
+// ══════════════════════════════════════════════════════════════
+
+function endGame() {
+  GS.gameOver = true;
+  GS.players.forEach(p => {
+    if (!p.finished) p.money += Math.round(p.character.salary * 12);
+    p.lp += p.children * 10;
+    if (p.house)    p.money += 300000;
+    if (p.married)  p.lp    += 15;
+    p.lp = Math.max(0, p.lp);
+    p.finished = true;
+  });
+  setTimeout(showResults, 600);
+}
+
+function showResults() {
+  showScreen('results');
+  const sorted = [...GS.players].sort((a,b) => {
+    return (b.money + b.lp*10000) - (a.money + a.lp*10000);
+  });
+  const medals = ['🥇','🥈','🥉','🏅'];
+  const list = document.getElementById('ranking-list');
+  list.innerHTML = sorted.map((p,i) => {
+    const icons = [p.married?'💒':'', p.children>0?`👶×${p.children}`:'', p.house?'🏠':''].filter(Boolean).join(' ');
+    return (
+      `<div class="rank-item" style="animation-delay:${i*0.15}s">` +
+        `<div class="rank-medal">${medals[i]}</div>` +
+        `<div class="rank-pchip" style="background:${p.color}">${p.character.emoji}</div>` +
+        `<div class="rank-info">` +
+          `<div class="rank-name">${p.name} ${p.character.emoji}</div>` +
+          `<div class="rank-char">${p.character.title}${icons?' ｜ '+icons:''}</div>` +
+        `</div>` +
+        `<div class="rank-score">` +
+          `<div class="rank-money">${fmt(p.money)}</div>` +
+          `<div class="rank-lp">LP ${Math.round(p.lp)}</div>` +
+        `</div>` +
+      `</div>`
+    );
+  }).join('');
+}
+</script>
+</body>
+</html>
